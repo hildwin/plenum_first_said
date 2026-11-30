@@ -79,6 +79,10 @@ if __name__ == "__main__":
         format='%(asctime)s %(levelname)-8s %(message)s',
         level=logging.INFO,
         datefmt='%Y-%m-%d %H:%M:%S')
+    # API-Keys aus allen Log-Zeilen entfernen (auch aus urllib3-Warnungen).
+    from api_functions import RedactApiKeyFilter
+    for handler in logging.getLogger().handlers:
+        handler.addFilter(RedactApiKeyFilter())
     logging.info('Starte Plenar-Parser')
     main()
     logging.info('Beende Plenar-Parser')

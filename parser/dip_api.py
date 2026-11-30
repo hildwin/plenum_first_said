@@ -134,7 +134,8 @@ def find_new_doc(id):
 
         if response and response.status_code == 200:
             if add_protokoll(response):
-                logging.info('Neue Sitzung mit Text gefunden unter der URL ' + url)
+                # URL ohne ?apikey=... loggen - der Key gehoert nicht ins Log.
+                logging.info('Neue Sitzung mit Text gefunden unter der URL ' + url.split('?')[0])
                 return x
         else:
             logging.debug('Response für ID ' + str(x) + ' war nicht gültig.')
