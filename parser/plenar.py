@@ -43,12 +43,21 @@ def main():
             if metadata:
                 r.hset('protokoll:' + protokoll_id, mapping=metadata)
 
-            new_words = process_woerter(xml_file, protokoll_id)
-            if len(new_words) == 0:
-                logging.debug('Es wurde kein neues Wort hinzugefügt.')
-                exit
-            else:
-                prune(new_words, protokoll_id)
+            # meta:id wird IMMER weitergezaehlt, sobald das Protokoll verarbeitet
+            # wurde - auch bei 0 neuen Woertern oder einem Fehler in prune().
+            # Frueher passierte das nur im Erfolgsfall mit >0 Woertern: Brach
+            # prune() ab (oder hatte ein Protokoll keine neuen Woerter), stand
+            # der Cursor fest. process_woerter() hat die Woerter aber schon in
+            # den Korpus geschrieben, jeder weitere Lauf fand also dasselbe
+            # Protokoll mit 0 neuen Woertern - eine Endlosschleife ohne Export
+            # und ohne LLM-Aufruf, die neuere Protokolle nie erreichte.
+            new_words = process_woerter(xml_file, protokoll_id) or []
+            try:
+                if new_words:
+                    prune(new_words, protokoll_id)
+                else:
+                    logging.info('Es wurde kein neues Wort hinzugefügt.')
+            finally:
                 increase_current_id(new_id)
 
             logging.info("Es wurden " + str(len(new_words)) + " neue Wörter hinzugefügt.")

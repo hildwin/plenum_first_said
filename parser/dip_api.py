@@ -117,6 +117,21 @@ def find_new_doc(id):
         
         response = get_url_content(url)
 
+        # requests.Response ist bei 4xx/5xx falsy - daher status_code explizit
+        # pruefen, BEVOR der allgemeine "nicht gueltig"-Zweig greift.
+        # Ein abgelaufener/ungueltiger API-Key (401/403) betrifft jede ID
+        # gleichermassen und sah bisher im INFO-Log genau aus wie "Keine
+        # neue Sitzung gefunden" (beobachtet: 3 Wochen unbemerkter Stillstand
+        # im Nov. 2026). Laut als ERROR loggen und abbrechen statt die
+        # restlichen 19 IDs mit demselben Ergebnis abzuklappern.
+        if response is not None and response.status_code in (401, 403):
+            logging.error(
+                'DIP-API lehnt den API-Key ab (HTTP %s) - BUNDESTAG_API_KEY in .env '
+                'erneuern (oeffentlicher Key wechselt regelmaessig, siehe '
+                'https://dip.bundestag.de/%%C3%%BCber-dip/hilfe/api).',
+                response.status_code)
+            return False
+
         if response and response.status_code == 200:
             if add_protokoll(response):
                 logging.info('Neue Sitzung mit Text gefunden unter der URL ' + url)
